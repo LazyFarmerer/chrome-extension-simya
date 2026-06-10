@@ -45,15 +45,22 @@ chrome.contextMenus.onClicked.addListener((info) => {
   }
 });
 
+
 // 1. 메뉴를 지우고
 // 2. 사이트에 따라 메뉴 만들지 안만들지 진행
 async function updateContextMenu() {
 
   chrome.contextMenus.removeAll();
 
-  // 사이트가 아카라이브가 아니라면 메뉴 안만들고 조기리턴
+  const SUPPORTED_DOMAINS = [
+    "https://arca.live",
+    "https://kone.gg" 
+  ];
+
+  // 사이트가 지원하지 않는 사이트라면 메뉴 안만들고 조기리턴
   const tab = await getTab();
-  if (!tab.url.startsWith("https://arca.live")) {
+  const isSupported = SUPPORTED_DOMAINS.some(domain => tab.url.startsWith(domain));
+  if (!isSupported) {
     return;
   }
 

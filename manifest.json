@@ -1,7 +1,7 @@
 {
     "name": "심야",
     "description": "좀 더 편하게 써보자",
-    "version": "1.5.0",
+    "version": "1.5.1",
     "manifest_version": 3,
 
     "action": {
@@ -27,8 +27,8 @@
             "js": ["scripts/util.js", "scripts/menu_manager.js"]
         },
         {
-            "matches": ["https://arca.live/*"],
-            "js": ["scripts/util.js", "scripts/base64_link_parser.js", "scripts/block_non_user_ad.js", "scripts/article_expander.js"],
+            "matches": ["https://arca.live/*", "https://kone.gg/*"],
+            "js": ["scripts/util.js", "scripts/site_parsers.js"],
             "css": ["styles/content_styles.css"]
         },
         {
