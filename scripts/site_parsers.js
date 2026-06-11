@@ -159,7 +159,62 @@ class ArcaLiveParser extends SiteParser {
 
 // 코네
 class KoneParser extends SiteParser {
-  parseMainContent() {}
+  constructor() {
+    super();
+    // 최초 실행 시 Observer가 오작동하는 것을 막기 위한 변수
+    this.isFirstLoad = true;
+    this.titleObserver = null;
+    this._initTitleObserver();
+  }
+
+  _initTitleObserver() {
+    const titleElement = document.querySelector("title")
+    if (!titleElement) {
+      return;
+    }
+
+    // MutationObserver 생성
+    this.titleObserver = new MutationObserver((mutations) => {
+      console.log("옵저버 시작")
+
+      // 최초 1회는 무시함
+      if (this.isFirstLoad) {
+        this.isFirstLoad = false;
+        return;
+      }
+
+      // [중요] 무한 루프 방지를 위해 잠시 감시를 중단
+      this.titleObserver.disconnect();
+
+      // 페이지 내용이 로드될 시간을 아주 잠깐(0.3초) 준 뒤 파싱 재가동
+      setTimeout(() => {
+        // 기존 실행부에 정의된 startParsing() 함수를 호출하거나
+        // 파서 내부의 메서드들을 직접 다시 호출합니다.
+        if (typeof startParsing === "function") {
+          startParsing(); 
+        }
+        // 파싱이 끝난 후, 새로운 페이지의 제목을 다시 감시하기 위해 재가동
+        this._reConnectObserver(titleElement);
+      }, 300);
+    });
+
+    // <title> 태그 내부의 텍스트(자식 노드) 변화를 감시
+    this.titleObserver.observe(titleElement, { childList: true });
+  }
+
+  // 감시 재연결 헬퍼 함수
+  _reConnectObserver(titleElement) {
+    if (this.titleObserver) {
+      this.titleObserver.observe(titleElement, { childList: true });
+    }
+  }
+
+  parseMainContent() {
+    console.log("시작")
+    document.querySelectorAll("#post-article .prose-container > .ProseMirror > p")
+    .forEach((element) => replaceBase64Urls(element));
+    console.log("끝")
+  }
   parseComments() {}
   blockAds() {}
   expandArticle() {}
@@ -180,39 +235,45 @@ function createParser(url) {
 
 
 // 실행부
+
+// 현재 활성화된 파서 객체를 저장하는 변수
+let parser = null;
 const storageKeys = [
   "use_parse_main_content", 
   "use_parse_comments", 
   "use_ad_block", 
   "use_article_expander"
 ];
-chrome.storage.local.get(storageKeys, (result) => {
-  const currentUrl = window.location.href;
-  const parser = createParser(currentUrl);
-  
-  if (parser == null) {
-    console.log("지원하지 않는 사이트");
-    return;
-  }
+function startParsing() {
+  chrome.storage.local.get(storageKeys, (result) => {
+    const currentUrl = window.location.href;
+    if (parser == null) {
+      console.log("지원하지 않는 사이트");
+      return;
+    }
 
-  if(result.use_parse_main_content ?? true) {
-    // 메인 글 파싱
-    parser.parseMainContent();
-  }
+    if(result.use_parse_main_content ?? true) {
+      // 메인 글 파싱
+      parser.parseMainContent();
+    }
 
-  if(result.use_parse_comments ?? false) {
-    // 댓글 파싱
-    parser.parseComments();
-  }
+    if(result.use_parse_comments ?? false) {
+      // 댓글 파싱
+      parser.parseComments();
+    }
 
-  if(result.use_ad_block ?? false) {
-    // 광고 차단
-    parser.blockAds();
-  }
+    if(result.use_ad_block ?? false) {
+      // 광고 차단
+      parser.blockAds();
+    }
 
-  if(result.use_article_expander ?? false) {
-    // 본문 넓히기
-    parser.expandArticle();
-  }
-});
+    if(result.use_article_expander ?? false) {
+      // 본문 넓히기
+      parser.expandArticle();
+    }
+  });
+}
 
+
+parser = createParser(window.location.href);
+startParsing();
