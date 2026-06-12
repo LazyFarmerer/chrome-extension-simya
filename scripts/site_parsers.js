@@ -211,7 +211,7 @@ class KoneParser extends SiteParser {
 
   parseMainContent() {
     console.log("시작")
-    document.querySelectorAll("#post-article .prose-container > .ProseMirror > p")
+    document.querySelectorAll("#post-article .ProseMirror > :where(p, div, table, summary)")
     .forEach((element) => replaceBase64Urls(element));
     console.log("끝")
   }
