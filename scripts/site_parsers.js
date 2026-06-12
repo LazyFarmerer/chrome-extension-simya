@@ -175,7 +175,6 @@ class KoneParser extends SiteParser {
 
     // MutationObserver 생성
     this.titleObserver = new MutationObserver((mutations) => {
-      console.log("옵저버 시작")
 
       // 최초 1회는 무시함
       if (this.isFirstLoad) {
@@ -210,13 +209,16 @@ class KoneParser extends SiteParser {
   }
 
   parseMainContent() {
-    console.log("시작")
     document.querySelectorAll("#post-article .ProseMirror > :where(p, div, table, summary)")
     .forEach((element) => replaceBase64Urls(element));
-    console.log("끝")
   }
-  parseComments() {}
+
+  parseComments() {
+    // document.querySelectorAll("#post-comment > .comment-list > .comment-item")
+  }
+
   blockAds() {}
+
   expandArticle() {}
 }
 
@@ -248,7 +250,6 @@ function startParsing() {
   chrome.storage.local.get(storageKeys, (result) => {
     const currentUrl = window.location.href;
     if (parser == null) {
-      console.log("지원하지 않는 사이트");
       return;
     }
 
